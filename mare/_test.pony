@@ -45,6 +45,7 @@ actor \nodoc\ Main is TestList
     test(_TestFrameParserLength16Bit)
     test(_TestFrameParserLength64Bit)
     test(_TestFrameParserLength64BitMsbSet)
+    test(_TestFrameParserLengthOver32Bits)
     test(_TestFrameParserUnmasked)
     test(_TestFrameParserNonZeroRsv)
     test(_TestFrameParserFragmentedControl)
