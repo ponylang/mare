@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Fixed
 
+- Fix compile error on 32-bit platforms ([PR #94](https://github.com/ponylang/mare/pull/94))
 
 ### Added
 
