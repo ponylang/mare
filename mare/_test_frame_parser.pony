@@ -28,14 +28,15 @@ primitive \nodoc\ _TestFrameHelper
           .push((payload_size and 0xFF).u8())
       else
         frame.push(0x80 or 127)
-        frame .> push((payload_size >> 56).u8())
-          .> push(((payload_size >> 48) and 0xFF).u8())
-          .> push(((payload_size >> 40) and 0xFF).u8())
-          .> push(((payload_size >> 32) and 0xFF).u8())
-          .> push(((payload_size >> 24) and 0xFF).u8())
-          .> push(((payload_size >> 16) and 0xFF).u8())
-          .> push(((payload_size >> 8) and 0xFF).u8())
-          .push((payload_size and 0xFF).u8())
+        let long_size = payload_size.u64()
+        frame .> push((long_size >> 56).u8())
+          .> push(((long_size >> 48) and 0xFF).u8())
+          .> push(((long_size >> 40) and 0xFF).u8())
+          .> push(((long_size >> 32) and 0xFF).u8())
+          .> push(((long_size >> 24) and 0xFF).u8())
+          .> push(((long_size >> 16) and 0xFF).u8())
+          .> push(((long_size >> 8) and 0xFF).u8())
+          .push((long_size and 0xFF).u8())
       end
 
       // Mask key
@@ -79,14 +80,15 @@ primitive \nodoc\ _TestFrameHelper
           .push((payload_size and 0xFF).u8())
       else
         frame.push(127)
-        frame .> push((payload_size >> 56).u8())
-          .> push(((payload_size >> 48) and 0xFF).u8())
-          .> push(((payload_size >> 40) and 0xFF).u8())
-          .> push(((payload_size >> 32) and 0xFF).u8())
-          .> push(((payload_size >> 24) and 0xFF).u8())
-          .> push(((payload_size >> 16) and 0xFF).u8())
-          .> push(((payload_size >> 8) and 0xFF).u8())
-          .push((payload_size and 0xFF).u8())
+        let long_size = payload_size.u64()
+        frame .> push((long_size >> 56).u8())
+          .> push(((long_size >> 48) and 0xFF).u8())
+          .> push(((long_size >> 40) and 0xFF).u8())
+          .> push(((long_size >> 32) and 0xFF).u8())
+          .> push(((long_size >> 24) and 0xFF).u8())
+          .> push(((long_size >> 16) and 0xFF).u8())
+          .> push(((long_size >> 8) and 0xFF).u8())
+          .push((long_size and 0xFF).u8())
       end
 
       frame.append(payload)
@@ -318,6 +320,38 @@ class \nodoc\ iso _TestFrameParserLength64BitMsbSet is UnitTest
       h.fail("expected error for 64-bit length with MSB set")
     | let err: _FrameError =>
       h.assert_is[CloseCode](CloseProtocolError, err.code)
+    end
+
+class \nodoc\ iso _TestFrameParserLengthOver32Bits is UnitTest
+  """
+  A length of more than 32 bits is too big where a USize has 32 bits. Elsewhere
+  the frame is incomplete. It isn't read as a frame with the low bits as length.
+  """
+  fun name(): String => "frame_parser/length_over_32_bits"
+
+  fun apply(h: TestHelper) =>
+    // 2^32 + 1 bytes of payload, of which one is here, and 2^32 - 1, which
+    // leaves no room for the header.
+    let over: Array[U8] val =
+      [0x82; 0xFF; 0; 0; 0; 1; 0; 0; 0; 1; 0; 0; 0; 0; 0x61]
+    let no_room: Array[U8] val =
+      [0x82; 0xFF; 0; 0; 0; 0; 0xFF; 0xFF; 0xFF; 0xFF; 0; 0; 0; 0; 0x61]
+
+    for frame in [over; no_room].values() do
+      match \exhaustive\ _FrameParser.parse(frame)
+      | let frames: Array[_ParsedFrame val] val =>
+        ifdef ilp32 then
+          h.fail("expected error")
+        else
+          h.assert_eq[USize](0, frames.size())
+        end
+      | let err: _FrameError =>
+        ifdef ilp32 then
+          h.assert_is[CloseCode](CloseMessageTooBig, err.code)
+        else
+          h.fail("unexpected error")
+        end
+      end
     end
 
 class \nodoc\ iso _TestFrameParserUnmasked is UnitTest

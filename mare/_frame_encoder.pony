@@ -82,14 +82,15 @@ primitive _FrameEncoder
           .push((payload_size and 0xFF).u8())
       else
         frame.push(127)
-        frame .> push((payload_size >> 56).u8())
-          .> push(((payload_size >> 48) and 0xFF).u8())
-          .> push(((payload_size >> 40) and 0xFF).u8())
-          .> push(((payload_size >> 32) and 0xFF).u8())
-          .> push(((payload_size >> 24) and 0xFF).u8())
-          .> push(((payload_size >> 16) and 0xFF).u8())
-          .> push(((payload_size >> 8) and 0xFF).u8())
-          .push((payload_size and 0xFF).u8())
+        let long_size = payload_size.u64()
+        frame .> push((long_size >> 56).u8())
+          .> push(((long_size >> 48) and 0xFF).u8())
+          .> push(((long_size >> 40) and 0xFF).u8())
+          .> push(((long_size >> 32) and 0xFF).u8())
+          .> push(((long_size >> 24) and 0xFF).u8())
+          .> push(((long_size >> 16) and 0xFF).u8())
+          .> push(((long_size >> 8) and 0xFF).u8())
+          .push((long_size and 0xFF).u8())
       end
 
       frame.append(payload)

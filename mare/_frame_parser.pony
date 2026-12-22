@@ -89,15 +89,21 @@ class _FrameParser
         if (_buf(2)? and 0x80) != 0 then
           return _FrameError(CloseProtocolError)
         end
-        payload_len =
-          (_buf(2)?.usize() << 56) or
-          (_buf(3)?.usize() << 48) or
-          (_buf(4)?.usize() << 40) or
-          (_buf(5)?.usize() << 32) or
-          (_buf(6)?.usize() << 24) or
-          (_buf(7)?.usize() << 16) or
-          (_buf(8)?.usize() << 8) or
-          _buf(9)?.usize()
+        let long_len =
+          (_buf(2)?.u64() << 56) or
+          (_buf(3)?.u64() << 48) or
+          (_buf(4)?.u64() << 40) or
+          (_buf(5)?.u64() << 32) or
+          (_buf(6)?.u64() << 24) or
+          (_buf(7)?.u64() << 16) or
+          (_buf(8)?.u64() << 8) or
+          _buf(9)?.u64()
+        // The size of the whole frame, with its header and mask key, has to fit
+        // in a USize, which has 32 bits on some platforms.
+        if long_len > (USize.max_value() - (header_size + 4)).u64() then
+          return _FrameError(CloseMessageTooBig)
+        end
+        payload_len = long_len.usize()
       end
 
       // Mask key (4 bytes, always present since masked is required)
