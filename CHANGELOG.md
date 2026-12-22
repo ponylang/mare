@@ -2,17 +2,11 @@
 
 All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](http://semver.org/) and [Keep a CHANGELOG](http://keepachangelog.com/).
 
-## [unreleased] - unreleased
+## [0.13.1] - 2026-12-22
 
 ### Fixed
 
 - Fix compile error on 32-bit platforms ([PR #94](https://github.com/ponylang/mare/pull/94))
-
-### Added
-
-
-### Changed
-
 
 ## [0.13.0] - 2026-11-06
 
